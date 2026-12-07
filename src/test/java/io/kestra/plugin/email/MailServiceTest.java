@@ -58,6 +58,24 @@ class MailServiceTest {
         assertThat("Source should not be deleted", storage.deletes, is(empty()));
     }
 
+    @Test
+    void sslAllowsTls13AndTls12Only() {
+        var runContext = new DefaultRunContext.Builder().withLogger(new RunContextLogger()).build();
+
+        var props = MailService.setupMailProperties("IMAP", "localhost", 993, true, false, runContext);
+
+        assertThat(props.getProperty("mail.imaps.ssl.protocols"), is("TLSv1.3 TLSv1.2"));
+    }
+
+    @Test
+    void noSslLeavesProtocolsUnset() {
+        var runContext = new DefaultRunContext.Builder().withLogger(new RunContextLogger()).build();
+
+        var props = MailService.setupMailProperties("IMAP", "localhost", 143, false, false, runContext);
+
+        assertThat(props.getProperty("mail.imap.ssl.protocols"), is((String) null));
+    }
+
     private static MailService.EmailData move(Storage storage) {
         var runContext = new DefaultRunContext.Builder()
             .withStorage(storage)
