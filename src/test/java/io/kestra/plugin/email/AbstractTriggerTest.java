@@ -107,7 +107,8 @@ public abstract class AbstractTriggerTest extends AbstractEmailTest {
     static GreenMailExtension greenMail = new GreenMailExtension(
         new ServerSetup[] {
             new ServerSetup(3144, "127.0.0.1", ServerSetup.PROTOCOL_IMAP),
-            new ServerSetup(3145, "127.0.0.1", ServerSetup.PROTOCOL_POP3)
+            new ServerSetup(3145, "127.0.0.1", ServerSetup.PROTOCOL_POP3),
+            new ServerSetup(3993, "127.0.0.1", ServerSetup.PROTOCOL_IMAPS)
         }
     ).withConfiguration(GreenMailConfiguration.aConfig().withUser("test@localhost", "password"))
         .withPerMethodLifecycle(false);

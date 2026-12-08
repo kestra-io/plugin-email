@@ -184,9 +184,8 @@ public class MailService {
     private static final int COPY_BUFFER_SIZE = 8192;
     private static final int MIN_MESSAGES_TO_CHECK = 10;
 
-    // TLS 1.3 preferred, TLS 1.2 kept for older servers; TLS 1.0/1.1 stay disabled.
-    // Space separated, as Jakarta Mail expects.
-    static final String SSL_PROTOCOLS = "TLSv1.3 TLSv1.2";
+    // TLS 1.0/1.1 stay disabled, JSSE offers the highest enabled version.
+    private static final String SSL_PROTOCOLS = "TLSv1.3 TLSv1.2";
 
     public static Properties setupMailProperties(String protocol, String host, Integer port, Boolean ssl,
         Boolean trustAllCertificates, RunContext runContext) {
@@ -200,7 +199,7 @@ public class MailService {
 
         if (ssl) {
             props.put("mail." + protocolName + ".ssl.enable", "true");
-            props.put("mail." + protocolName + ".ssl.protocols", SSL_PROTOCOLS);
+            props.put("mail.%s.ssl.protocols".formatted(protocolName), SSL_PROTOCOLS);
         }
 
         if (trustAllCertificates) {
