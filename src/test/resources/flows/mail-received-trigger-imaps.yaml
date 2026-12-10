@@ -1,0 +1,17 @@
+id: mail-received-trigger-imaps
+namespace: io.kestra.tests
+tasks:
+  - id: process-imaps-emails
+    type: io.kestra.plugin.core.debug.Return
+    format: "IMAPS emails received: {{trigger.total}} emails, latest: {{trigger.latestEmail.subject}}"
+triggers:
+  - id: imaps-mail-trigger
+    type: io.kestra.plugin.email.MailReceivedTrigger
+    protocol: IMAP
+    host: "127.0.0.1"
+    port: 3993
+    username: "test@localhost"
+    password: "password"
+    ssl: true
+    trustAllCertificates: true
+    interval: PT1S

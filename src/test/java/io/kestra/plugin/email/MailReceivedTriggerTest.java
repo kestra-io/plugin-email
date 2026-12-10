@@ -128,6 +128,20 @@ class MailReceivedTriggerTest extends AbstractTriggerTest {
     }
 
     @Test
+    @EvaluateTrigger(flow = "flows/mail-received-trigger-imaps.yaml", triggerId = "imaps-mail-trigger")
+    void MailReceivedTriggerWithImaps(Optional<Execution> optionalExecution) {
+        assertThat(optionalExecution.isPresent(), is(true));
+
+        Map<String, Object> triggerVars = optionalExecution.get().getTrigger().getVariables();
+
+        assertThat("Should have received the email over IMAPS", (Integer) triggerVars.get("total"), is(1));
+
+        @SuppressWarnings("unchecked")
+        var latestEmail = (Map<String, Object>) triggerVars.get("latestEmail");
+        assertThat(latestEmail.get("subject"), is("First Email"));
+    }
+
+    @Test
     @EvaluateTrigger(flow = "flows/mail-received-trigger-imap.yaml", triggerId = "imap-mail-trigger")
     void MailReceivedTriggerWithImap(Optional<Execution> optionalExecution) {
         assertThat(optionalExecution.isPresent(), is(true));
