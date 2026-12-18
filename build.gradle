@@ -52,7 +52,7 @@ dependencies {
     compileOnly group: "io.kestra", name: "script", version: kestraVersion
 
     // libs
-    api 'org.simplejavamail:simple-java-mail:9.3.10'
+    api 'org.simplejavamail:simple-java-mail:9.3.11'
     api 'org.eclipse.angus:jakarta.mail:2.0.5'
 }
 
@@ -96,7 +96,7 @@ dependencies {
     testImplementation "org.hamcrest:hamcrest"
     testImplementation "org.hamcrest:hamcrest-library"
 
-    testImplementation group: 'com.icegreen', name: 'greenmail-junit5', version: '2.1.15'
+    testImplementation group: 'com.icegreen', name: 'greenmail-junit5', version: '2.1.17'
 }
 
 /**********************************************************************************************************************\
