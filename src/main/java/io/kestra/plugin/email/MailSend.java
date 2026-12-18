@@ -2,9 +2,12 @@ package io.kestra.plugin.email;
 
 import java.io.InputStream;
 import java.net.URI;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
+import org.simplejavamail.MailException;
 import org.simplejavamail.api.email.AttachmentResource;
 import org.simplejavamail.api.email.Email;
 import org.simplejavamail.api.email.EmailPopulatingBuilder;
@@ -341,9 +344,48 @@ public class MailSend extends Task implements RunnableTask<VoidOutput> {
 
         try (var mailer = buildMailer(runContext)) {
             mailer.sendMail(email);
+        } catch (MailException e) {
+            var rHost = runContext.render(this.host).as(String.class).orElse(null);
+            var hint = tlsFailureHint(e, rHost);
+            if (hint.isPresent()) {
+                throw new IllegalStateException(hint.get(), e);
+            }
+            throw e;
         }
 
         return null;
+    }
+
+    static Optional<String> tlsFailureHint(Throwable error, String host) {
+        var messages = new ArrayList<String>();
+        for (var t = error; t != null; t = t.getCause() == t ? null : t.getCause()) {
+            messages.add(String.valueOf(t.getMessage()));
+        }
+        var chain = String.join("\n", messages);
+
+        if (chain.contains("Server is not trusted")) {
+            return Optional.of(
+                "TLS certificate check failed: server '" + host + "' is not listed in 'trustedHosts'. "
+                    + "Add an entry equal to 'host' ('" + host + "') to 'trustedHosts', or remove 'trustedHosts' "
+                    + "and add the server CA to the JVM truststore."
+            );
+        }
+        if (chain.contains("PKIX path building failed")) {
+            return Optional.of(
+                "TLS certificate check failed: the SMTP server certificate of '" + host + "' is not trusted by the JVM truststore "
+                    + "(PKIX path building failed). Add the server CA certificate to the JVM truststore (recommended), "
+                    + "or set 'trustedHosts' with an entry equal to 'host' ('" + host + "'). "
+                    + "Setting 'verifyServerIdentity: false' alone does not fix this error: it only disables the host-name check."
+            );
+        }
+        if (chain.contains("No subject alternative names") || chain.contains("No name matching")) {
+            return Optional.of(
+                "TLS certificate check failed: the SMTP server certificate does not match the host name '" + host + "'. "
+                    + "Use a 'host' that appears in the certificate, or set 'verifyServerIdentity: false' to skip the host-name check "
+                    + "(the certificate must still be trusted by the JVM truststore or listed in 'trustedHosts')."
+            );
+        }
+        return Optional.empty();
     }
 
     Mailer buildMailer(RunContext runContext) throws Exception {

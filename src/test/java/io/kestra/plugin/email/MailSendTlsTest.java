@@ -15,6 +15,8 @@ import io.kestra.core.models.property.Property;
 import io.kestra.core.runners.RunContextFactory;
 
 import jakarta.inject.Inject;
+import jakarta.mail.MessagingException;
+import javax.net.ssl.SSLHandshakeException;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -61,6 +63,26 @@ class MailSendTlsTest {
         var thrown = catchThrowable(() -> mailSend.run(runContextFactory.of()));
 
         assertThat(causeChain(thrown)).contains("PKIX path building failed");
+        assertThat(thrown).isInstanceOf(IllegalStateException.class);
+        assertThat(thrown.getMessage())
+            .contains("not trusted by the JVM truststore")
+            .contains("JVM truststore (recommended)")
+            .contains("'trustedHosts' with an entry equal to 'host' ('localhost')")
+            .contains("'verifyServerIdentity: false' alone does not fix this error");
+        assertThat(thrown.getCause()).isNotNull();
+    }
+
+    @Test
+    void tlsFailureHintCoversEachCause() {
+        var notTrusted = new MessagingException("Server is not trusted: smtp");
+        assertThat(MailSend.tlsFailureHint(new RuntimeException("Third party error", notTrusted), "smtp"))
+            .hasValueSatisfying(m -> assertThat(m).contains("not listed in 'trustedHosts'").contains("'smtp'"));
+
+        var mismatch = new SSLHandshakeException("No subject alternative names present");
+        assertThat(MailSend.tlsFailureHint(new RuntimeException("Third party error", mismatch), "smtp"))
+            .hasValueSatisfying(m -> assertThat(m).contains("does not match the host name 'smtp'").contains("verifyServerIdentity: false"));
+
+        assertThat(MailSend.tlsFailureHint(new RuntimeException("Connection refused"), "smtp")).isEmpty();
     }
 
     @Test
